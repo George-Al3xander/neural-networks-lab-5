@@ -1,0 +1,81 @@
+clc;
+clear;
+close all;
+
+%% Навчальна послідовність
+X = [0 0 1 1 0 1 1 1 0];
+
+%% Формування цільової послідовності
+T = zeros(size(X));
+
+for i = 2:length(X)
+    if X(i)==1 && X(i-1)==1
+        T(i)=1;
+    end
+end
+
+Xseq = con2seq(X);
+Tseq = con2seq(T);
+
+%% Кількість нейронів для дослідження
+neurons = [2 5 10 20];
+
+%% Масиви для результатів
+trainTime = zeros(size(neurons));
+errors = zeros(size(neurons));
+
+for n = 1:length(neurons)
+
+    fprintf('\nКількість нейронів: %d\n', neurons(n));
+
+    %% Створення мережі
+    net = layrecnet(1,neurons(n));
+
+    %% Підготовка
+    [Xs,Xi,Ai,Ts] = preparets(net,Xseq,Tseq);
+
+    %% Параметри
+    net.trainFcn = 'trainlm';
+    net.performFcn = 'mse';
+
+    %% Вимірювання часу навчання
+    tic;
+
+    %% Навчання
+    net = train(net,Xs,Ts,Xi,Ai);
+
+    trainTime(n) = toc;
+
+    %% Моделювання
+    Y = net(Xs,Xi,Ai);
+
+    %% Помилка
+    Ymat = cell2mat(Y);
+    Tmat = cell2mat(Ts);
+
+    errors(n) = mse(Tmat - Ymat);
+
+    fprintf('Час навчання: %.4f сек\n', trainTime(n));
+    fprintf('MSE: %.6f\n', errors(n));
+end
+
+%% Графік часу навчання
+figure;
+subplot(2,1,1);
+
+plot(neurons,trainTime,'b-o','LineWidth',2);
+grid on;
+
+title('Вплив кількості нейронів на час навчання');
+xlabel('Кількість нейронів');
+ylabel('Час (сек)');
+
+%% Графік помилки
+subplot(2,1,2);
+
+plot(neurons,errors,'r-o','LineWidth',2);
+grid on;
+
+title('Вплив кількості нейронів на помилку');
+xlabel('Кількість нейронів');
+ylabel('MSE');
