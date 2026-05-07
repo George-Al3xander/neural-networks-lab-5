@@ -1,0 +1,54 @@
+clc;
+clear;
+close all;
+
+%% 1. Вхідна навчальна послідовність (усі комбінації XOR у часі)
+x = [0 1 0 1 0 1 0 1];
+
+% Вихід: XOR двох попередніх значень
+% y(t) = x(t-1) XOR x(t-2)
+y = [0 0 1 1 0 0 1 1];
+
+%% 2. Перетворення у формат cell (вимога layrecnet)
+X = num2cell(x);
+T = num2cell(y);
+
+%% 3. Створення мережі Елмана 
+inputDelays = 1:2;   
+hiddenSize = 10;     
+
+net = layrecnet(inputDelays, hiddenSize);
+
+%% 4. Налаштування розбиття даних
+net.divideParam.trainRatio = 0.7;
+net.divideParam.valRatio   = 0.15;
+net.divideParam.testRatio  = 0.15;
+
+%% 5. Навчання мережі
+[net, tr] = train(net, X, T);
+
+%% 6. Перевірка на навчальній послідовності
+Y_train = net(X);
+
+disp('--- Реальний вихід ---');
+disp(cell2mat(T));
+
+disp('--- Прогноз мережі (train data) ---');
+disp(cell2mat(Y_train));
+
+%% 7. Тестування на новій послідовності
+x_test = [1 1 0 1 0 0 1 0];
+X_test = num2cell(x_test);
+
+Y_test = net(X_test);
+
+disp('--- Тестова послідовність ---');
+disp(x_test);
+
+disp('--- Вихід мережі на тесті ---');
+disp(cell2mat(Y_test));
+
+%% 8. Графік помилки
+figure;
+plotperform(tr);
+title('Помилка навчання мережі Елмана');
